@@ -1,7 +1,7 @@
 # GitHub Copilot Instructions
 
-Follow the repository-wide engineering standards in
-[`AGENTS.md`](../AGENTS.md).
+Read and follow `/AGENTS.md` from the repository root.
+This file defines the repository-wide engineering standards.
 
 Read the relevant architecture documentation and ADRs before
 changing application behavior or system boundaries.
