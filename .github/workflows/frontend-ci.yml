@@ -5,14 +5,11 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+      - '.nvmrc'
       - '.editorconfig'
       - '.github/workflows/frontend-ci.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'frontend/**'
-      - '.editorconfig'
-      - '.github/workflows/frontend-ci.yml'
+      - '.github/workflows/pull-request-ci.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

@@ -8,17 +8,11 @@ on:
       - 'frontend/**'
       - 'e2e/**'
       - 'global.json'
+      - '.nvmrc'
       - 'SsePlayground.slnx'
       - '.github/workflows/e2e-ci.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'e2e/**'
-      - 'global.json'
-      - 'SsePlayground.slnx'
-      - '.github/workflows/e2e-ci.yml'
+      - '.github/workflows/pull-request-ci.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

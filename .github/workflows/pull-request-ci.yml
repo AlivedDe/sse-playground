@@ -1,0 +1,232 @@
+name: Pull Request CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      e2e: ${{ steps.detect.outputs.e2e }}
+      docker: ${{ steps.detect.outputs.docker }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect affected components
+        id: detect
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          backend=false
+          frontend=false
+          e2e=false
+          docker=false
+
+          changed_files="$(mktemp)"
+          trap 'rm -f "$changed_files"' EXIT
+
+          git diff --name-only --no-renames -z \
+            "$BASE_SHA...$HEAD_SHA" > "$changed_files"
+
+          while IFS= read -r -d '' file; do
+            printf 'Changed: %q\n' "$file"
+
+            case "$file" in
+              .github/workflows/pull-request-ci.yml)
+                backend=true
+                frontend=true
+                e2e=true
+                docker=true
+                ;;
+
+              backend/Dockerfile|backend/Dockerfile.*)
+                docker=true
+                ;;
+
+              frontend/Dockerfile|frontend/Dockerfile.*|\
+              frontend/nginx.conf|frontend/.dockerignore)
+                docker=true
+                ;;
+
+              backend/*|global.json)
+                backend=true
+                e2e=true
+                docker=true
+                ;;
+
+              SsePlayground.slnx)
+                backend=true
+                e2e=true
+                ;;
+
+              frontend/*|.nvmrc)
+                frontend=true
+                e2e=true
+                docker=true
+                ;;
+
+              e2e/*)
+                e2e=true
+                docker=true
+                ;;
+
+              .editorconfig)
+                backend=true
+                frontend=true
+                ;;
+
+              compose.yaml|.dockerignore)
+                docker=true
+                ;;
+
+              .github/workflows/backend-ci.yml)
+                backend=true
+                ;;
+
+              .github/workflows/frontend-ci.yml)
+                frontend=true
+                ;;
+
+              .github/workflows/e2e-ci.yml)
+                e2e=true
+                ;;
+
+              .github/workflows/docker-ci.yml)
+                docker=true
+                ;;
+            esac
+          done < "$changed_files"
+
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "e2e=$e2e"
+            echo "docker=$docker"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Affected components"
+            echo "| Component | Required |"
+            echo "|---|---|"
+            echo "| Backend | $backend |"
+            echo "| Frontend | $frontend |"
+            echo "| E2E | $e2e |"
+            echo "| Docker | $docker |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/backend-ci.yml
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/frontend-ci.yml
+
+  e2e:
+    name: E2E
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    uses: ./.github/workflows/e2e-ci.yml
+
+  docker:
+    name: Docker
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
+    uses: ./.github/workflows/docker-ci.yml
+
+  quality-gate:
+    name: CI Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: always()
+
+    needs:
+      - changes
+      - backend
+      - frontend
+      - e2e
+      - docker
+
+    env:
+      CHANGES_RESULT: ${{ needs.changes.result }}
+
+      BACKEND_REQUIRED: ${{ needs.changes.outputs.backend }}
+      BACKEND_RESULT: ${{ needs.backend.result }}
+
+      FRONTEND_REQUIRED: ${{ needs.changes.outputs.frontend }}
+      FRONTEND_RESULT: ${{ needs.frontend.result }}
+
+      E2E_REQUIRED: ${{ needs.changes.outputs.e2e }}
+      E2E_RESULT: ${{ needs.e2e.result }}
+
+      DOCKER_REQUIRED: ${{ needs.changes.outputs.docker }}
+      DOCKER_RESULT: ${{ needs.docker.result }}
+
+    steps:
+      - name: Verify required CI results
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            echo "::error::Change detection failed."
+            exit 1
+          fi
+
+          failed=false
+
+          verify() {
+            local name="$1"
+            local required="$2"
+            local result="$3"
+
+            printf '%s: required=%s, result=%s\n' \
+              "$name" "$required" "$result"
+
+            case "$required:$result" in
+              true:success|false:skipped|false:success)
+                ;;
+              *)
+                echo "::error::$name did not pass."
+                failed=true
+                ;;
+            esac
+          }
+
+          verify Backend "$BACKEND_REQUIRED" "$BACKEND_RESULT"
+          verify Frontend "$FRONTEND_REQUIRED" "$FRONTEND_RESULT"
+          verify E2E "$E2E_REQUIRED" "$E2E_RESULT"
+          verify Docker "$DOCKER_REQUIRED" "$DOCKER_RESULT"
+
+          if [[ "$failed" == "true" ]]; then
+            exit 1
+          fi
+
+          echo "All required CI checks passed."
