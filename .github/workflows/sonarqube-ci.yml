@@ -1,0 +1,145 @@
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonarqube-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analysis:
+    name: SonarQube analysis
+    if: >
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate SonarQube configuration
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          : "${SONAR_TOKEN:?SONAR_TOKEN secret is missing}"
+          : "${SONAR_ORGANIZATION:?SONAR_ORGANIZATION variable is missing}"
+          : "${SONAR_PROJECT_KEY:?SONAR_PROJECT_KEY variable is missing}"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Restore .NET tools
+        run: |
+          dotnet tool restore --tool-manifest dotnet-tools.json
+          dotnet tool list --local
+
+      - name: Restore backend dependencies
+        run: dotnet restore SsePlayground.slnx --locked-mode
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci --ignore-scripts
+
+      - name: Begin SonarQube analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner begin \
+            /k:"$SONAR_PROJECT_KEY" \
+            /o:"$SONAR_ORGANIZATION" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
+            /d:sonar.cs.opencover.reportsPaths="backend/**/coverage.opencover.xml" \
+            /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info" \
+            /d:sonar.coverage.exclusions="e2e/**,**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx,**/vite.config.ts,**/eslint.config.js,**/src/test/**,frontend/src/setup.ts,frontend/src/main.tsx,**/*.generated.cs,**/*.g.cs,**/*.g.i.cs" \
+            /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/coverage/**,**/bin/**,**/obj/**,**/TestResults/**,**/playwright-report/**,**/test-results/**" \
+            /d:sonar.qualitygate.wait=true \
+            /d:sonar.qualitygate.timeout=300
+
+      - name: Build backend
+        run: >
+          dotnet build SsePlayground.slnx
+          -c Release
+          --no-restore
+          --no-incremental
+
+      - name: Backend tests and coverage
+        run: >
+          dotnet test SsePlayground.slnx
+          -c Release
+          --no-build
+          --no-restore
+          --settings backend/coverlet.runsettings
+          --collect:"XPlat Code Coverage"
+
+      - name: Frontend tests and coverage
+        run: npm --prefix frontend run test:coverage
+
+      - name: Verify coverage reports
+        run: |
+          find backend -name 'coverage.opencover.xml' -print -quit | grep -q .
+          test -s frontend/coverage/lcov.info
+
+      - name: End SonarQube analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner end \
+            /d:sonar.token="$SONAR_TOKEN"
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonarqube-coverage
+          path: |
+            backend/**/coverage.opencover.xml
+            backend/**/coverage.cobertura.xml
+            frontend/coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: warn
+

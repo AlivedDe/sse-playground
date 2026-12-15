@@ -17,9 +17,4 @@ if (app.Environment.IsDevelopment())
 // app.UseHttpsRedirection();
 app.MapHealthChecks("/api/health");
 
-app.Run();
-
-/// <summary>
-/// Application entry point exposed for integration testing.
-/// </summary>
-public partial class Program;
+await app.RunAsync();

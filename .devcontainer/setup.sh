@@ -17,17 +17,17 @@ dotnet restore SsePlayground.slnx --locked-mode
 
 echo "=== Restoring frontend dependencies ==="
 
-npm --prefix frontend ci
+npm --prefix frontend ci --ignore-scripts
 
 echo "=== Restoring E2E dependencies ==="
 
-npm --prefix e2e ci
+npm --prefix e2e ci --ignore-scripts
 
 echo "=== Installing Playwright browsers ==="
 
 (
     cd e2e
-    npx playwright install --with-deps
+    npm run install:browsers:ci
 )
 
 echo "=== Development environment ready ==="

@@ -19,3 +19,11 @@ frontend
 e2e
 docs
 backend/tests
+
+dotnet-tools.json
+.config/dotnet-tools.json
+**/.sonarqube/
+**/.sonar/
+**/*.runsettings
+**/TestResults/
+**/coverage/
