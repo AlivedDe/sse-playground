@@ -1,0 +1,77 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'SsePlayground.slnx'
+      - 'global.json'
+      - '.editorconfig'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'SsePlayground.slnx'
+      - 'global.json'
+      - '.editorconfig'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+
+      - name: Restore
+        run: dotnet restore SsePlayground.slnx --locked-mode
+
+      - name: Verify formatting
+        run: dotnet format SsePlayground.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build SsePlayground.slnx -c Release --no-restore
+
+      - name: Test
+        run: >
+          dotnet test SsePlayground.slnx
+          -c Release
+          --no-build
+          --no-restore
+          --logger trx
+          --collect:"XPlat Code Coverage"
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/**/TestResults/**
+          retention-days: 7
+          if-no-files-found: warn
+
