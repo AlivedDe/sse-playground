@@ -21,6 +21,6 @@ describe('App', () => {
 
     await user.click(button);
 
-    expect(button).toHaveTextContent('count is 1');
+    expect(button).toHaveTextContent(/^count is 1$/i);
   });
 });
