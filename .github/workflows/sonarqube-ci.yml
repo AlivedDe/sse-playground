@@ -87,12 +87,15 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          dotnet sonarscanner begin \
+          dotnet tool run dotnet-sonarscanner begin \
             /k:"$SONAR_PROJECT_KEY" \
             /o:"$SONAR_ORGANIZATION" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
+            /d:sonar.scanner.scanAll=true \
+            /d:sonar.scm.disabled=true \
+            /d:sonar.scm.exclusions.disabled=true \
             /d:sonar.cs.opencover.reportsPaths="backend/**/coverage.opencover.xml" \
             /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info" \
             /d:sonar.coverage.exclusions="e2e/**,**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx,**/vite.config.ts,**/eslint.config.js,**/src/test/**,frontend/src/setup.ts,frontend/src/main.tsx,**/*.generated.cs,**/*.g.cs,**/*.g.i.cs" \
@@ -128,7 +131,7 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          dotnet sonarscanner end \
+          dotnet tool run dotnet-sonarscanner end \
             /d:sonar.token="$SONAR_TOKEN"
 
       - name: Upload coverage reports
