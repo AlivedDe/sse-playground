@@ -3,6 +3,67 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
 
+# JetBrains Rider
+.idea/
+*.sln.iml
+
+# React / TypeScript / Vite
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+*.local
+
+# Package manager logs and caches
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnpm-store/
+
+# Frontend test coverage
+coverage/
+
+# Playwright
+playwright-report/
+playwright/.cache/
+playwright/.auth/
+blob-report/
+test-results/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets.json
+*.pem
+*.key
+
+# SonarQube
+.sonarqube/
+.scannerwork/
+
+# Docker local overrides
+compose.override.yaml
+compose.override.yml
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+tmp/
+temp/
+*.swp
+*.swo
+
 # User-specific files
 *.rsuser
 *.suo
