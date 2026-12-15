@@ -73,7 +73,9 @@ jobs:
           restore-keys: ${{ runner.os }}-sonar
 
       - name: Restore .NET tools
-        run: dotnet tool restore
+        run: |
+          dotnet tool restore --tool-manifest dotnet-tools.json
+          dotnet tool list --local
 
       - name: Restore backend dependencies
         run: dotnet restore SsePlayground.slnx --locked-mode
