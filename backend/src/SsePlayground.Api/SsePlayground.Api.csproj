@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Project identity -->
+    <AssemblyName>SsePlayground.Api</AssemblyName>
+    <RootNamespace>SsePlayground.Api</RootNamespace>
+    <Title>SSE Playground API</Title>
+    <Description>ASP.NET Core API demonstrating Server-Sent Events (SSE), JWT authentication, event replay, automatic reconnection, backpressure and resilience in real-time distributed applications.</Description>
+
+    <!-- Ownership -->
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+
+    <!-- Build and publishing -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>true</IsPublishable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Runtime -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+</Project>

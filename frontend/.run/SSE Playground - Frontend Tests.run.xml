@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="SSE Playground - Frontend Tests" type="JavaScriptTestRunnerVitest">
+    <config value="$PROJECT_DIR$/frontend/vite.config.ts" />
+    <node-interpreter value="$USER_HOME$/.nvm/versions/node/v24.24.0/bin/node" />
+    <vitest-package value="$PROJECT_DIR$/frontend/node_modules/vitest" />
+    <working-dir value="$PROJECT_DIR$/frontend" />
+    <envs />
+    <scope-kind value="ALL" />
+    <method v="2" />
+  </configuration>
+</component>
