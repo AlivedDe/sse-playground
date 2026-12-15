@@ -27,7 +27,7 @@ echo "=== Installing Playwright browsers ==="
 
 (
     cd e2e
-    npx playwright install --with-deps
+    npm run install:browsers:ci
 )
 
 echo "=== Development environment ready ==="

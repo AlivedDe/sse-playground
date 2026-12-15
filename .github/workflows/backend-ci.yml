@@ -65,6 +65,7 @@ jobs:
           --no-restore
           --logger trx
           --collect:"XPlat Code Coverage"
+          --settings backend/coverlet.runsettings
 
       - name: Upload test results and coverage
         if: always()

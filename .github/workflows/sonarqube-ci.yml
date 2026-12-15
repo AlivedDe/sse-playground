@@ -95,7 +95,7 @@ jobs:
             /d:sonar.projectBaseDir="$GITHUB_WORKSPACE" \
             /d:sonar.cs.opencover.reportsPaths="backend/**/coverage.opencover.xml" \
             /d:sonar.javascript.lcov.reportPaths="frontend/coverage/lcov.info" \
-            /d:sonar.coverage.exclusions="e2e/**,**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx,**/vite.config.ts,**/eslint.config.js,**/src/test/**,frontend/src/main.tsx,**/*.generated.cs,**/*.g.cs,**/*.g.i.cs" \
+            /d:sonar.coverage.exclusions="e2e/**,**/*.test.ts,**/*.test.tsx,**/*.spec.ts,**/*.spec.tsx,**/vite.config.ts,**/eslint.config.js,**/src/test/**,frontend/src/setup.ts,frontend/src/main.tsx,**/*.generated.cs,**/*.g.cs,**/*.g.i.cs" \
             /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/coverage/**,**/bin/**,**/obj/**,**/TestResults/**,**/playwright-report/**,**/test-results/**" \
             /d:sonar.qualitygate.wait=true \
             /d:sonar.qualitygate.timeout=300
