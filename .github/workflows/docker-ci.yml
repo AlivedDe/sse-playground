@@ -8,19 +8,12 @@ on:
       - 'frontend/**'
       - 'e2e/**'
       - 'global.json'
+      - '.nvmrc'
       - 'compose.yaml'
       - '.dockerignore'
       - '.github/workflows/docker-ci.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'e2e/**'
-      - 'global.json'
-      - 'compose.yaml'
-      - '.dockerignore'
-      - '.github/workflows/docker-ci.yml'
+      - '.github/workflows/pull-request-ci.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
