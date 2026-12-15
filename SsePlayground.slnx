@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="backend/src/SsePlayground.Api/SsePlayground.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="backend/tests/SsePlayground.Api.Tests/SsePlayground.Api.Tests.csproj" />
+  </Folder>
+</Solution>
