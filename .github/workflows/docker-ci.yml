@@ -71,11 +71,11 @@ jobs:
           test "$(docker compose exec -T frontend id -u)" != "0"
 
       - name: Install E2E dependencies
-        run: npm --prefix e2e ci
+        run: npm --prefix e2e ci --ignore-scripts
 
       - name: Install Playwright browsers
         working-directory: e2e
-        run: npx playwright install --with-deps
+        run: npm run install:browsers:ci
 
       - name: Run containerized E2E tests
         working-directory: e2e
